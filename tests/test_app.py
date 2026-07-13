@@ -5,6 +5,7 @@ import claude_helper
 claude_helper.ask_claude = lambda p: "深夜等に限り上長の事前承認で経費にできます。"
 
 from fastapi.testclient import TestClient
+import app as app_module
 from app import app
 
 client = TestClient(app)
@@ -34,3 +35,21 @@ def test_異常入力は弾く_空文字():
 def test_異常入力は弾く_300字超え():
     assert client.post("/chat",
                        json={"question": "あ" * 301}).status_code == 422
+
+
+def test_評価は記録され質問本文は残らない(tmp_path, monkeypatch):
+    logfile = tmp_path / "feedback.csv"
+    monkeypatch.setattr(app_module, "FEEDBACK_LOG", str(logfile))
+    r = client.post("/feedback",
+                    json={"rating": "down", "sources": ["旅費規程 第5条"]})
+    assert r.status_code == 200
+    text = logfile.read_text(encoding="utf-8")
+    assert "down" in text
+    assert "旅費規程 第5条" in text
+    # 質問本文はログに残してはいけない
+    assert "タクシー" not in text
+
+
+def test_不正な評価値は弾く():
+    assert client.post("/feedback",
+                       json={"rating": "maybe"}).status_code == 422
