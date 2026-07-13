@@ -1,0 +1,16 @@
+# 道具箱と一時ファイル(他人のPCでは再生成するもの)
+venv/
+__pycache__/
+.pytest_cache/
+
+# 秘密情報(絶対に上げない)
+.env
+*.pptx
+*.zip
+
+# 生成物(ingestで再生成できる)
+index.pkl
+*.pkl
+
+# ログ
+log.csv

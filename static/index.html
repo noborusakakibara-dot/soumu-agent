@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>そうむエージェント</title>
+<style>
+  body { font-family: "BIZ UDPGothic", sans-serif; margin: 0;
+         background: #EAF3F9; }
+  header { background: #033865; color: #fff; padding: 14px 20px;
+           font-weight: bold; }
+  #log { max-width: 720px; margin: 16px auto; padding: 0 12px; }
+  .msg { padding: 10px 14px; border-radius: 10px; margin: 8px 0;
+         white-space: pre-wrap; line-height: 1.5; }
+  .user { background: #0086C5; color: #fff; margin-left: 20%; }
+  .bot  { background: #fff; border: 1px solid #DDE5EC; margin-right: 20%; }
+  .src  { font-size: 12px; color: #595959; margin: 2px 0 10px; }
+  form { max-width: 720px; margin: 0 auto 24px; display: flex;
+         gap: 8px; padding: 0 12px; }
+  input { flex: 1; padding: 10px; border: 1px solid #DDE5EC;
+          border-radius: 8px; font-size: 15px; }
+  button { background: #033865; color: #fff; border: 0;
+           border-radius: 8px; padding: 10px 18px; }
+</style>
+</head>
+<body>
+<header>そうむエージェント｜社内規程QA</header>
+<div id="log"></div>
+<form id="f">
+  <input id="q" maxlength="300" placeholder="例: タクシー代は経費になる?" autofocus>
+  <button>送信</button>
+</form>
+<script>
+const log = document.getElementById("log");
+function add(cls, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls; d.textContent = text;
+  log.appendChild(d); d.scrollIntoView();
+  return d;
+}
+document.getElementById("f").onsubmit = async (e) => {
+  e.preventDefault();
+  const q = document.getElementById("q").value.trim();
+  if (!q) return;
+  add("user", q);
+  document.getElementById("q").value = "";
+  const wait = add("bot", "確認しています…");
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question: q}),
+    });
+    const data = await res.json();
+    wait.textContent = data.answer;
+    if (data.sources && data.sources.length) {
+      const s = document.createElement("div");
+      s.className = "src"; s.textContent = "出典: " + data.sources.join(" / ");
+      log.appendChild(s);
+    }
+  } catch (err) { wait.textContent = "エラーが発生しました: " + err; }
+};
+</script>
+</body>
+</html>
